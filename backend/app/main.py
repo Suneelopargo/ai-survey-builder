@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 from openai import OpenAI
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, create_engine, func, select
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, create_engine, func, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship, sessionmaker
 import jwt
 from pwdlib import PasswordHash
@@ -24,7 +24,7 @@ load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
-    "postgresql+psycopg://survey:survey@127.0.0.1:5432/surveydb"
+    "postgresql+psycopg://postgres:New_password@127.0.0.1:5432/surveydb"
 )
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
@@ -49,6 +49,9 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(30), default="USER", index=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    assignments: Mapped[list["SurveyAssignment"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
 
 
 class Survey(Base):
@@ -75,6 +78,22 @@ class Survey(Base):
         back_populates="survey", cascade="all, delete-orphan", order_by="SurveySection.position"
     )
     responses: Mapped[list["Response"]] = relationship(back_populates="survey", cascade="all, delete-orphan")
+    assignments: Mapped[list["SurveyAssignment"]] = relationship(
+        back_populates="survey", cascade="all, delete-orphan"
+    )
+
+
+class SurveyAssignment(Base):
+    __tablename__ = "survey_assignments"
+    __table_args__ = (UniqueConstraint("user_id", "survey_id", name="uq_survey_assignments_user_survey"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    survey_id: Mapped[int] = mapped_column(ForeignKey("surveys.id", ondelete="CASCADE"), index=True)
+    assigned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    user: Mapped["User"] = relationship(back_populates="assignments")
+    survey: Mapped["Survey"] = relationship(back_populates="assignments")
 
 
 class Question(Base):
@@ -297,6 +316,30 @@ class UserOut(BaseModel):
     id: int
     email: str
     role: str
+
+
+class AssignmentRequest(BaseModel):
+    user_id: int
+    survey_id: int
+
+
+class AssignmentOut(BaseModel):
+    id: int
+    user_id: int
+    user_email: str
+    survey_id: int
+    survey_title: str
+    survey_status: str
+    assigned_at: datetime | None = None
+
+
+class AssignedSurveyOut(BaseModel):
+    id: int
+    title: str
+    description: str
+    public_token: str
+    assigned_at: datetime | None = None
+    completed: bool
 
 
 class TokenOut(BaseModel):
@@ -548,6 +591,86 @@ def create_user(payload: RegisterRequest, session: Session = Depends(db), _: Use
     session.commit()
     session.refresh(user)
     return user
+
+
+@app.get("/api/auth/users", response_model=list[UserOut])
+def list_users(session: Session = Depends(db), _: User = Depends(admin_user)):
+    return session.scalars(select(User).where(User.role == "USER").order_by(User.email)).all()
+
+
+def assignment_to_dict(assignment: SurveyAssignment) -> dict[str, Any]:
+    return {
+        "id": assignment.id,
+        "user_id": assignment.user_id,
+        "user_email": assignment.user.email,
+        "survey_id": assignment.survey_id,
+        "survey_title": assignment.survey.title,
+        "survey_status": assignment.survey.status,
+        "assigned_at": assignment.assigned_at,
+    }
+
+
+@app.get("/api/assignments", response_model=list[AssignmentOut])
+def list_assignments(session: Session = Depends(db), _: User = Depends(admin_user)):
+    assignments = session.scalars(
+        select(SurveyAssignment).join(SurveyAssignment.user).join(SurveyAssignment.survey).order_by(SurveyAssignment.id.desc())
+    ).all()
+    return [assignment_to_dict(assignment) for assignment in assignments]
+
+
+@app.post("/api/assignments", response_model=AssignmentOut)
+def assign_survey(payload: AssignmentRequest, session: Session = Depends(db), _: User = Depends(admin_user)):
+    user = session.get(User, payload.user_id)
+    survey = session.get(Survey, payload.survey_id)
+    if not user or user.role != "USER":
+        raise HTTPException(404, "Respondent not found")
+    if not survey:
+        raise HTTPException(404, "Survey not found")
+    if survey.status != "PUBLISHED":
+        raise HTTPException(422, "Only published surveys can be assigned")
+    assignment = session.scalar(select(SurveyAssignment).where(
+        SurveyAssignment.user_id == user.id, SurveyAssignment.survey_id == survey.id
+    ))
+    if assignment:
+        return assignment_to_dict(assignment)
+    assignment = SurveyAssignment(user_id=user.id, survey_id=survey.id)
+    session.add(assignment)
+    session.commit()
+    session.refresh(assignment)
+    return assignment_to_dict(assignment)
+
+
+@app.delete("/api/assignments/{assignment_id}")
+def unassign_survey(assignment_id: int, session: Session = Depends(db), _: User = Depends(admin_user)):
+    assignment = session.get(SurveyAssignment, assignment_id)
+    if not assignment:
+        raise HTTPException(404, "Assignment not found")
+    session.delete(assignment)
+    session.commit()
+    return {"deleted": True}
+
+
+@app.get("/api/me/assigned-surveys", response_model=list[AssignedSurveyOut])
+def my_assigned_surveys(session: Session = Depends(db), user: User = Depends(current_user)):
+    assignments = session.scalars(
+        select(SurveyAssignment).join(SurveyAssignment.survey).where(
+            SurveyAssignment.user_id == user.id, Survey.status == "PUBLISHED"
+        ).order_by(SurveyAssignment.id.desc())
+    ).all()
+    completed_ids = set(session.scalars(select(Response.survey_id).where(
+        Response.user_id == user.id, Response.status == "COMPLETED"
+    )).all())
+    return [
+        {
+            "id": assignment.survey.id,
+            "title": assignment.survey.title,
+            "description": assignment.survey.description,
+            "public_token": assignment.survey.public_token,
+            "assigned_at": assignment.assigned_at,
+            "completed": assignment.survey.id in completed_ids,
+        }
+        for assignment in assignments
+    ]
 
 
 @app.get("/api/surveys", response_model=list[SurveyOut])

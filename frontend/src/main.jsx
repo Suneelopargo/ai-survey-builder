@@ -5,7 +5,7 @@ import {
   Sparkles, Plus, GripVertical, Pencil, Copy, Trash2, Eye, Share2,
   Send, WandSparkles, Check, ChevronRight, ChevronLeft, Settings,
   GitBranch, LayoutTemplate, ClipboardList, BarChart3, Home, RefreshCw,
-  Languages, ShieldCheck, Scissors, ArrowRight, X
+  Languages, ShieldCheck, Scissors, ArrowRight, X, Users, UserCheck
 } from "lucide-react";
 import "./styles.css";
 import "ag-grid-community/styles/ag-grid.css";
@@ -190,7 +190,7 @@ function AdminApp({auth,onLogout}){
     <aside className="sidebar">
       <div className="brand"><span><Sparkles size={18}/></span><b>Survey Builder</b></div>
       <Nav icon={<Home/>} text="Dashboard" active={page==="dashboard"} onClick={()=>setPage("dashboard")}/><Nav icon={<ClipboardList/>} text="Surveys" active={page==="surveys"} onClick={()=>setPage("surveys")}/><Nav icon={<Plus/>} text="Create Survey" active={page==="create"} onClick={()=>{setPage("create");setStep(1)}}/>
-      <Nav icon={<LayoutTemplate/>} text="Templates" active={page==="templates"} onClick={()=>setPage("templates")}/><Nav icon={<BarChart3/>} text="Responses" active={page==="responses"} onClick={()=>setPage("responses")}/><Nav icon={<BarChart3/>} text="Analytics" active={page==="analytics"} onClick={()=>setPage("analytics")}/><Nav icon={<Settings/>} text="Settings" active={page==="settings"} onClick={()=>setPage("settings")}/>
+      <Nav icon={<LayoutTemplate/>} text="Templates" active={page==="templates"} onClick={()=>setPage("templates")}/><Nav icon={<UserCheck/>} text="Assignments" active={page==="assignments"} onClick={()=>setPage("assignments")}/><Nav icon={<BarChart3/>} text="Responses" active={page==="responses"} onClick={()=>setPage("responses")}/><Nav icon={<BarChart3/>} text="Analytics" active={page==="analytics"} onClick={()=>setPage("analytics")}/><Nav icon={<Settings/>} text="Settings" active={page==="settings"} onClick={()=>setPage("settings")}/>
       <div className="credits"><div><Sparkles size={15}/> Signed in as</div><b>{auth.email}</b><button className="btn secondary" onClick={onLogout}>Log out</button></div>
     </aside>
     <main className="main">
@@ -244,10 +244,12 @@ function Login({onLogin}){
 }
 
 function UserHome({onLogout}){
-  const [token,setToken]=useState(""); const [responses,setResponses]=useState([]); const [selectedResponse,setSelectedResponse]=useState(null); const [error,setError]=useState("");
-  useEffect(()=>{api("/api/me/responses").then(setResponses).catch(()=>setError("Unable to load your response history."))},[]);
-  const publicToken=token.match(/survey\/([^/?]+)/)?.[1]||token.trim();
-  return <div className="public-shell"><div className="public-card respondent-home"><div className="actions"><div className="respondent-brand"><span><Sparkles size={16}/></span><b>Survey respondent</b></div><button className="btn secondary" onClick={onLogout}>Log out</button></div><div className="respondent-intro"><span className="eyebrow">Your response space</span><h1>Complete a survey</h1><p>Use the secure link shared by your survey administrator. Your previous submissions are listed below.</p></div><div className="survey-entry"><label>Survey link or public token<input value={token} onChange={e=>setToken(e.target.value)} placeholder="Paste /survey/your-token or the token"/></label><a className={`btn primary ${!publicToken?"disabled":""}`} href={publicToken?`/survey/${publicToken}`:"#"} onClick={e=>{if(!publicToken)e.preventDefault()}}>Open Survey <ArrowRight size={15}/></a></div><div className="history-section"><div className="section-heading"><div><h2>My submitted responses</h2><p>Only responses submitted from your account appear here.</p></div><span className="history-count">{responses.length}</span></div>{error&&<p className="error-text">{error}</p>}{responses.length?responses.map(response=><div className="response-card" key={response.id}><div><b>{response.survey_title||`Survey #${response.survey_id}`}</b><small>Submitted {new Date(response.completed_at||response.started_at).toLocaleString()}</small></div><div className="response-actions"><span className="status-pill completed">{response.status}</span><button className="link" onClick={()=>setSelectedResponse(selectedResponse?.id===response.id?null:response)}>Review <Eye size={14}/></button></div></div>):<div className="history-empty"><ClipboardList size={20}/><b>No submitted responses yet</b><span>After you complete a survey, it will appear here.</span></div>}{selectedResponse&&<div className="review-panel"><div className="section-heading"><div><h2>{selectedResponse.survey_title||"Submitted response"}</h2><p>Answers submitted on {new Date(selectedResponse.completed_at||selectedResponse.started_at).toLocaleString()}</p></div><button className="icon-button" onClick={()=>setSelectedResponse(null)}><X size={16}/></button></div>{selectedResponse.answers.map(answer=><div className="review-answer" key={answer.id}><b>{answer.question_text||`Question ${answer.question_id}`}</b><span>{Array.isArray(answer.value)?answer.value.join(", "):String(answer.value||"Not answered")}</span></div>)}</div>}</div></div></div>;
+  const [assigned,setAssigned]=useState([]); const [responses,setResponses]=useState([]); const [selectedResponse,setSelectedResponse]=useState(null); const [error,setError]=useState("");
+  useEffect(()=>{
+    api("/api/me/assigned-surveys").then(setAssigned).catch(()=>setError("Unable to load your assigned surveys."));
+    api("/api/me/responses").then(setResponses).catch(()=>setError("Unable to load your response history."));
+  },[]);
+  return <div className="public-shell"><div className="public-card respondent-home"><div className="actions"><div className="respondent-brand"><span><Sparkles size={16}/></span><b>Survey respondent</b></div><button className="btn secondary" onClick={onLogout}>Log out</button></div><div className="respondent-intro"><span className="eyebrow">Your response space</span><h1>Complete a survey</h1><p>Surveys assigned to you by an administrator appear below. Select one to give your response.</p></div><div className="history-section"><div className="section-heading"><div><h2>Surveys assigned to you</h2><p>Only surveys an administrator has assigned to your account appear here.</p></div><span className="history-count">{assigned.length}</span></div>{error&&<p className="error-text">{error}</p>}{assigned.length?assigned.map(survey=><div className="response-card" key={survey.id}><div><b>{survey.title}</b><small>{survey.description||"No description provided"}</small></div><div className="response-actions">{survey.completed&&<span className="status-pill completed">Submitted</span>}<a className="btn primary small" href={`/survey/${survey.public_token}`}>{survey.completed?"View / Submit again":"Open Survey"} <ArrowRight size={14}/></a></div></div>):<div className="history-empty"><ClipboardList size={20}/><b>No surveys assigned yet</b><span>Your administrator will assign a survey to your account.</span></div>}</div><div className="history-section"><div className="section-heading"><div><h2>My submitted responses</h2><p>Only responses submitted from your account appear here.</p></div><span className="history-count">{responses.length}</span></div>{responses.length?responses.map(response=><div className="response-card" key={response.id}><div><b>{response.survey_title||`Survey #${response.survey_id}`}</b><small>Submitted {new Date(response.completed_at||response.started_at).toLocaleString()}</small></div><div className="response-actions"><span className="status-pill completed">{response.status}</span><button className="link" onClick={()=>setSelectedResponse(selectedResponse?.id===response.id?null:response)}>Review <Eye size={14}/></button></div></div>):<div className="history-empty"><ClipboardList size={20}/><b>No submitted responses yet</b><span>After you complete a survey, it will appear here.</span></div>}{selectedResponse&&<div className="review-panel"><div className="section-heading"><div><h2>{selectedResponse.survey_title||"Submitted response"}</h2><p>Answers submitted on {new Date(selectedResponse.completed_at||selectedResponse.started_at).toLocaleString()}</p></div><button className="icon-button" onClick={()=>setSelectedResponse(null)}><X size={16}/></button></div>{selectedResponse.answers.map(answer=><div className="review-answer" key={answer.id}><b>{answer.question_text||`Question ${answer.question_id}`}</b><span>{Array.isArray(answer.value)?answer.value.join(", "):String(answer.value||"Not answered")}</span></div>)}</div>}</div></div></div>;
 }
 
 function Nav({icon,text,active,onClick}){return <button className={active?"nav active":"nav"} onClick={onClick}>{React.cloneElement(icon,{size:16})}{text}</button>}
@@ -264,16 +266,30 @@ function ManagementPage({page,authEmail,onNavigate,onCreate,onEdit}){
   const [selectedResponse,setSelectedResponse]=useState(null);
   const [assessment,setAssessment]=useState(null);
   const [assessmentLoading,setAssessmentLoading]=useState(false);
+  const [assignError,setAssignError]=useState("");
   useEffect(()=>{
     const load=async()=>{setLoading(true);try{
       if(page==="dashboard"){setData(await api("/api/dashboard"));}
       else if(page==="surveys"){setSurveys(await api("/api/surveys"));}
       else if(page==="responses"){const list=await api("/api/surveys");const rows=(await Promise.all(list.map(s=>api(`/api/surveys/${s.id}/responses`)))).flat();setData({surveys:list,rows});}
       else if(page==="analytics"){const list=await api("/api/surveys");const metrics=await Promise.all(list.map(s=>api(`/api/surveys/${s.id}/analytics`)));setData({surveys:list,metrics});}
+      else if(page==="assignments"){const [users,list,assignments]=await Promise.all([api("/api/auth/users"),api("/api/surveys"),api("/api/assignments")]);setData({users,surveys:list.filter(s=>s.status==="PUBLISHED"),assignments});}
     }catch(e){setError("Unable to load this page.")}finally{setLoading(false)}};
     load();
   },[page]);
   async function changeStatus(id,action){setLoading(true);try{await api(`/api/surveys/${id}/${action}`,{method:"POST"});setSurveys(await api("/api/surveys"));}catch(e){setError("Unable to update survey.")}finally{setLoading(false)}}
+  async function assignSurvey(userId,surveyId){
+    setAssignError("");
+    if(!userId||!surveyId){setAssignError("Choose both a user and a survey.");return;}
+    try{
+      const assignment=await api("/api/assignments",{method:"POST",body:JSON.stringify({user_id:Number(userId),survey_id:Number(surveyId)})});
+      setData(previous=>({...previous,assignments:[assignment,...previous.assignments.filter(a=>a.id!==assignment.id)]}));
+    }catch(e){try{setAssignError(JSON.parse(e.message).detail)}catch{setAssignError("Unable to assign this survey.")}}
+  }
+  async function unassignSurvey(id){
+    setData(previous=>({...previous,assignments:previous.assignments.filter(a=>a.id!==id)}));
+    try{await api(`/api/assignments/${id}`,{method:"DELETE"});}catch(e){setAssignError("Unable to remove this assignment.")}
+  }
   async function remove(id){if(!window.confirm("Delete this survey?"))return;setLoading(true);try{await api(`/api/surveys/${id}`,{method:"DELETE"});setSurveys(p=>p.filter(s=>s.id!==id));}catch(e){setError("Unable to delete survey.")}finally{setLoading(false)}}
   async function useTemplate(template){
     setLoading(true);try{
@@ -301,9 +317,32 @@ function ManagementPage({page,authEmail,onNavigate,onCreate,onEdit}){
   if(page==="responses")return <section className="page"><Head title="Responses" sub="Responses collected from your published surveys."/><div className="stats"><Stat label="Total Responses" value={data?.rows?.length||0}/><Stat label="Completed" value={data?.rows?.filter(r=>r.status==="COMPLETED").length||0}/></div>{data?.rows?.length?<><DataTable columns={["Survey","Respondent","Submitted","Status","Review"]}><tbody>{data.rows.map(r=><tr key={r.id}><td><b>{r.survey_title||`Response #${r.id}`}</b></td><td className="muted-cell">{r.user_email||"Anonymous respondent"}</td><td className="muted-cell">{new Date(r.completed_at||r.started_at).toLocaleString()}</td><td><span className="status-pill completed">{r.status}</span></td><td><button className="link" onClick={()=>setSelectedResponse(selectedResponse?.id===r.id?null:r)}><Eye size={14}/> {selectedResponse?.id===r.id?"Close":"View answers"}</button></td></tr>)}</tbody></DataTable>{selectedResponse&&<div className="admin-response-detail"><div className="panel-head"><div><h3>{selectedResponse.survey_title||"Response details"}</h3><p>{selectedResponse.user_email||"Anonymous respondent"} · {new Date(selectedResponse.completed_at||selectedResponse.started_at).toLocaleString()}</p></div><div className="response-detail-actions"><button className="btn primary small" disabled={assessmentLoading} onClick={()=>assessResponse(selectedResponse)}><Sparkles size={14}/>{assessmentLoading?"Assessing…":"Assess Response"}</button><button className="icon-button" onClick={()=>{setSelectedResponse(null);setAssessment(null)}}><X size={16}/></button></div></div>{assessmentLoading&&<AdminLoader label="Comparing response answers…"/>}{assessment&&<ResponseAssessment assessment={assessment}/>}<div className="answer-list">{selectedResponse.answers?.length?selectedResponse.answers.map(answer=><div className="admin-answer" key={answer.id}><b>{answer.question_text||`Question ${answer.question_id}`}</b><span>{Array.isArray(answer.value)?answer.value.join(", "):String(answer.value||"Not answered")}</span></div>):<div className="empty compact">No answer details available.</div>}</div></div>}</>:<div className="empty">No responses yet.</div>}</section>;
   if(page==="analytics")return <section className="page"><Head title="Analytics" sub="Live metrics calculated from stored responses."/>{data?.metrics?.length?<DataTable columns={["Survey","Responses","Completion rate","Average rating"]}><tbody>{data.metrics.map((m,i)=><tr key={data.surveys[i].id}><td><div className="table-survey"><span><BarChart3 size={16}/></span><b>{data.surveys[i].title}</b></div></td><td><b>{m.total_responses}</b></td><td><span className="metric-value">{m.completion_rate}%</span></td><td className="muted-cell">{m.average_rating?`${m.average_rating} / 10`:"No ratings yet"}</td></tr>)}</tbody></DataTable>:<div className="empty">Publish a survey and collect responses to see analytics.</div>}</section>;
   if(page==="templates")return <section className="page"><Head title="Template Library" sub="Start faster with a reusable survey structure."/><div className="template-grid">{templateLibrary.map(template=><div className="template" key={template.title}><span className="template-kicker">{template.category}</span><b>{template.title}</b><p>{template.description}</p><button className="btn secondary" onClick={()=>useTemplate(template)}><Plus size={14}/> Use Template</button></div>)}</div></section>;
+  if(page==="assignments")return <AssignmentsPage users={data?.users||[]} surveys={data?.surveys||[]} assignments={data?.assignments||[]} error={assignError} onAssign={assignSurvey} onUnassign={unassignSurvey}/>;
   return <section className="page"><Head title="Settings" sub="Configure workspace defaults and behavior."/><div className="settings"><label>Default thank-you message<textarea defaultValue="Thank you for your valuable feedback!"/></label><label>Default language<select><option>English</option><option>Spanish</option><option>Hindi</option></select></label><div className="tip"><Sparkles size={17}/><div><b>configuration</b><p>requests are routed through the backend. Local mock mode is used when no API key is configured.</p></div></div></div></section>;
 }
 function Stat({label,value,icon,tone}){return <div className={`stat ${tone||""}`}><span className="stat-icon">{icon}</span><div><small>{label}</small><b>{value}</b></div></div>}
+
+function AssignmentsPage({users,surveys,assignments,error,onAssign,onUnassign}){
+  const [userId,setUserId]=useState(""); const [surveyId,setSurveyId]=useState("");
+  return <section className="page"><Head title="Assignments" sub="Assign published surveys to registered users so they can submit a response."/>
+    <div className="panel">
+      <div className="panel-head"><div><h3>Assign a survey</h3><p>Only published surveys can be assigned to a respondent.</p></div></div>
+      <div className="assign-form">
+        <label>Registered user<select value={userId} onChange={e=>setUserId(e.target.value)}><option value="">Choose a user</option>{users.map(u=><option key={u.id} value={u.id}>{u.email}</option>)}</select></label>
+        <label>Published survey<select value={surveyId} onChange={e=>setSurveyId(e.target.value)}><option value="">Choose a survey</option>{surveys.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select></label>
+        <button className="btn primary" onClick={()=>onAssign(userId,surveyId)}><Users size={15}/> Assign Survey</button>
+      </div>
+      {error&&<p className="error-text">{error}</p>}
+      {!surveys.length&&<p className="empty compact">Publish a survey before you can assign it to a user.</p>}
+      {!users.length&&<p className="empty compact">No registered respondents yet.</p>}
+    </div>
+    <div className="panel recent-panel">
+      <div className="panel-head"><div><h3>Current assignments</h3><p>Surveys assigned to respondents, newest first</p></div></div>
+      {assignments.length?<DataTable columns={["User","Survey","Status","Assigned","Actions"]}><tbody>{assignments.map(a=><tr key={a.id}><td>{a.user_email}</td><td><b>{a.survey_title}</b></td><td><span className={`status-pill ${a.survey_status.toLowerCase()}`}>{a.survey_status}</span></td><td className="muted-cell">{a.assigned_at?new Date(a.assigned_at).toLocaleDateString():"Recently"}</td><td><button className="icon-action" title="Remove assignment" onClick={()=>onUnassign(a.id)}><Trash2 size={14}/> Remove</button></td></tr>)}</tbody></DataTable>:<div className="empty">No surveys assigned yet.</div>}
+    </div>
+  </section>;
+}
+
 
 function renderText(value){
   if(value===null||value===undefined)return "";
