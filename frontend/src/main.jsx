@@ -15,6 +15,16 @@ import * as XLSX from "xlsx";
 
 const API_URL = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
+// crypto.randomUUID is only available in secure contexts (HTTPS/localhost); fall back otherwise
+function generateSessionToken(){
+  if(typeof crypto!=="undefined"&&typeof crypto.randomUUID==="function")return crypto.randomUUID();
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{
+    const r=Math.floor(Math.random()*16);
+    const v=c==="x"?r:(r&0x3|0x8);
+    return v.toString(16);
+  });
+}
+
 const api = async (path, options={}) => {
   const token=sessionStorage.getItem("access_token");
   const res = await fetch(`${API_URL}${path}`, {
@@ -417,7 +427,7 @@ function PublicSurvey({token}){
     const missing=survey.questions.filter(q=>q.required&&!hidden.has(q.id)&&(answers[q.id]===undefined||answers[q.id]===null||String(answers[q.id]).trim()===""));
     if(missing.length){setError(`Please answer: ${missing.map(q=>q.text).join("; ")}`);return;}
     setSubmitting(true);setError("");
-    try{const sessionToken=sessionStorage.getItem("survey-session")||crypto.randomUUID();sessionStorage.setItem("survey-session",sessionToken);await api(`/api/public/surveys/${token}/responses`,{method:"POST",body:JSON.stringify({answers:Object.entries(answers).map(([question_id,value])=>({question_id:Number(question_id),value})),session_token:sessionToken})});setSent(true)}catch(e){try{setError(JSON.parse(e.message).detail||"Unable to submit this survey.")}catch{setError("Unable to submit this survey.")}}finally{setSubmitting(false)}
+    try{const sessionToken=sessionStorage.getItem("survey-session")||generateSessionToken();sessionStorage.setItem("survey-session",sessionToken);await api(`/api/public/surveys/${token}/responses`,{method:"POST",body:JSON.stringify({answers:Object.entries(answers).map(([question_id,value])=>({question_id:Number(question_id),value})),session_token:sessionToken})});setSent(true)}catch(e){try{setError(JSON.parse(e.message).detail||"Unable to submit this survey.")}catch{setError("Unable to submit this survey.")}}finally{setSubmitting(false)}
   }
   if(loading)return <div className="public-shell"><p>Loading survey…</p></div>;
   if(sent&&survey)return <div className="public-shell"><div className="public-card"><div className="public-complete-head"><div className="respondent-brand"><span><Sparkles size={16}/></span><b>Survey respondent</b></div><button className="btn secondary" onClick={()=>{sessionStorage.clear();setAuth(null)}}>Log out</button></div><div className="success-mark"><Check size={24}/></div><h1>{survey.thank_you_message}</h1><p>Your response has been recorded successfully.</p><button className="btn secondary" onClick={()=>{sessionStorage.removeItem("survey-session");setSent(false);setAnswers({})}}>Submit another response</button></div></div>;
