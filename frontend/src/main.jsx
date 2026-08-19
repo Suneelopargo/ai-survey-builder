@@ -362,7 +362,7 @@ function isPublicQuestionVisible(question,survey,answers){
 function PublicSurvey({token}){
   const [auth,setAuth]=useState(()=>{try{return JSON.parse(sessionStorage.getItem("auth_user"))}catch{return null}});
   const [survey,setSurvey]=useState(null); const [answers,setAnswers]=useState({}); const [sent,setSent]=useState(false); const [error,setError]=useState(""); const [loading,setLoading]=useState(Boolean(auth)); const [submitting,setSubmitting]=useState(false);
-  useEffect(()=>{if(auth)api(`/api/public/surveys/${token}`).then(value=>setSurvey({...value,questions:value.questions.map(question=>({...question,options:["Single Choice","Multiple Choice","Dropdown","Yes / No"].includes(question.type)?question.options:[]}))})).catch(()=>setError("This survey is unavailable or closed.")).finally(()=>setLoading(false))},[token,auth]);
+  useEffect(()=>{if(auth)api(`/api/public/surveys/${token}`).then(value=>setSurvey({...value,questions:value.questions.map(question=>({...question,options:["Single Choice","Multiple Choice","Dropdown","Yes / No"].includes(question.type)?question.options:[]}))})).catch(error=>{try{setError(JSON.parse(error.message).detail||"This survey is unavailable or closed.")}catch{setError("This survey is unavailable or closed.")}}).finally(()=>setLoading(false))},[token,auth]);
   if(!auth)return <Login onLogin={setAuth}/>;
   async function submit(){
     const hidden=new Set();
@@ -374,7 +374,7 @@ function PublicSurvey({token}){
     const missing=survey.questions.filter(q=>q.required&&!hidden.has(q.id)&&(answers[q.id]===undefined||answers[q.id]===null||String(answers[q.id]).trim()===""));
     if(missing.length){setError(`Please answer: ${missing.map(q=>q.text).join("; ")}`);return;}
     setSubmitting(true);setError("");
-    try{const sessionToken=sessionStorage.getItem("survey-session")||crypto.randomUUID();sessionStorage.setItem("survey-session",sessionToken);await api(`/api/public/surveys/${token}/responses`,{method:"POST",body:JSON.stringify({answers:Object.entries(answers).map(([question_id,value])=>({question_id:Number(question_id),value})),session_token:sessionToken})});setSent(true)}catch(e){try{setError(JSON.parse(e.message).detail)}catch{setError("Please complete the required questions.")}}finally{setSubmitting(false)}
+    try{const sessionToken=sessionStorage.getItem("survey-session")||crypto.randomUUID();sessionStorage.setItem("survey-session",sessionToken);await api(`/api/public/surveys/${token}/responses`,{method:"POST",body:JSON.stringify({answers:Object.entries(answers).map(([question_id,value])=>({question_id:Number(question_id),value})),session_token:sessionToken})});setSent(true)}catch(e){try{setError(JSON.parse(e.message).detail||"Unable to submit this survey.")}catch{setError("Unable to submit this survey.")}}finally{setSubmitting(false)}
   }
   if(loading)return <div className="public-shell"><p>Loading survey…</p></div>;
   if(sent&&survey)return <div className="public-shell"><div className="public-card"><div className="public-complete-head"><div className="respondent-brand"><span><Sparkles size={16}/></span><b>Survey respondent</b></div><button className="btn secondary" onClick={()=>{sessionStorage.clear();setAuth(null)}}>Log out</button></div><div className="success-mark"><Check size={24}/></div><h1>{survey.thank_you_message}</h1><p>Your response has been recorded successfully.</p><button className="btn secondary" onClick={()=>{sessionStorage.removeItem("survey-session");setSent(false);setAnswers({})}}>Submit another response</button></div></div>;
