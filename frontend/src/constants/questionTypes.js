@@ -1,0 +1,18 @@
+export const QUESTION_TYPES = [
+  "Single Choice",
+  "Multiple Choice",
+  "Rating",
+  "Yes / No",
+  "Dropdown",
+  "Short Text",
+  "Paragraph",
+  "Number",
+  "Date",
+  "Date Time",
+  "Email",
+  "Phone",
+  "File Upload",
+  "Net Promoter Score",
+  "Matrix / Likert",
+  "Section / Page",
+];
