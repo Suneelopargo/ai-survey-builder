@@ -1,0 +1,71 @@
+ID	Feature	Requirement
+FUNC-001	Study & Global Navigation	The solution shall provide an authenticated staff landing dashboard containing Today’s Events and Today’s Tasks data areas.
+FUNC-002	Study & Global Navigation	The solution shall support selecting and switching among study contexts; displayed study data changes with the selected study.
+FUNC-003	Study Setup	The solution shall provide an Add Study action that opens study creation.
+FUNC-004	Study Setup	The solution shall permit a study to be created by entering a Short Study Name and submitting the Add Study form, after which the new study context/dashboard is displayed.
+FUNC-005	Study Setup	The solution shall provide the following evidence-bounded capability: The Add Study form exposes a Copy From Existing Study selection control.
+FUNC-006	Study Setup	The solution shall expose study import entry points, including Import Study/Import Study Component and Select study definition controls.
+FUNC-007	Study Setup	The solution shall expose in Study Details editable controls for Short Study Name, Study Name, Active Recruitment Start/End Date, Study Completion Date, IRB Approved #/ID, Study Description and grant metadata.
+FUNC-008	Study Setup	The solution shall expose in Study Details a setting labeled Allow study participants to be active in other studies.
+FUNC-009	Study Setup	The solution shall expose in Study Details an Export Study control.
+FUNC-010	Study Setup	The solution shall expose in Study Details Header URL/URL/URL Label configuration controls.
+FUNC-011	Analytics Dashboard	The solution shall display on the study dashboard Recruitment Progress, total participants recruited, On Target Performance and average participants recruited per week.
+FUNC-012	Analytics Dashboard	The solution shall display on the study dashboard Weekly Recruitment with Potential and Enrolled series and a Cumulative control.
+FUNC-013	Analytics Dashboard	The solution shall display on the study dashboard projected weeks to target, completion date of full enrollment and projected total enrollment by end date.
+FUNC-014	Analytics Dashboard	The solution shall provide on the study dashboard a Participants by Source section and can show a setup/no-data guidance state.
+FUNC-015	Participant Statuses	The solution shall display in Study Settings separate configurable status collections for Potential Participants and Enrolled Participants.
+FUNC-016	Participant Statuses	The solution shall expose in Status configuration Title, Category, Help Text and Assigned Participants are Active in Study controls; Title is visibly required.
+FUNC-017	Participant Statuses	The solution shall represent configured status labels as grouped headings in participant queues.
+FUNC-018	Recruitment Requirements	The solution shall provide in Study Settings controls for general Sample Size and recruitment Milestone configuration.
+FUNC-019	Recruitment Requirements	The solution shall provide in Study Settings age-requirement controls including Group, Sample Size and Age Range, plus Add age group.
+FUNC-020	Recruitment Requirements	The solution shall provide in Study Settings configurable Sex/Gender groups and Sample Size controls.
+FUNC-021	Recruitment Requirements	The solution shall display in Study Settings configurable Ethnicity and Race requirement groups with add controls.
+FUNC-022	Custom Variables	The solution shall provide a Create a New Custom Variable flow with Type, Name and Options controls; a Single Select example with Yes/No options is demonstrated.
+FUNC-023	Custom Variables	The solution shall expose in Study Settings an Add an Existing Global Variable control and visible variable-row controls such as Convert, Global and Blind.
+FUNC-024	Recruitment Requirements	The solution shall provide in Study Settings configurable Contact Relationship Values and a Create a New Contact Relationship control.
+FUNC-025	Events	The solution shall provide the following evidence-bounded capability: Study settings lists event definitions with Title and Assigned Statuses and exposes Add event.
+FUNC-026	Events	The solution shall expose in Add/Edit Event Event Title, Event Duration, Schedule Relative To, Assign to Statuses and Help Text controls.
+FUNC-027	Events	The solution shall expose a Delete control for an existing event.
+FUNC-028	Bulk Tasks	The solution shall provide in Study Settings Bulk Task Group configuration with Name, Description and Trigger controls; Name is visibly required.
+FUNC-029	Communications	The solution shall provide in Study Settings separate Email Templates and Text Templates management areas with Add Template controls.
+FUNC-030	Communications	The solution shall expose in email-template configuration Template Name, Description, Reply To Address, Sender Name, Email Subject and Email Message; Template Name, Email Subject and Email Message are visibly required.
+FUNC-031	Communications	The solution shall provide in the email editor rich content-building controls and an attachment file picker.
+FUNC-032	Communications	The solution shall present email-template variable placeholders using visible {{ }} syntax and the editor exposes a Show available variables control.
+FUNC-033	Communications	The solution shall expose in email-template configuration automatic-send anchor, numeric offset, unit and relationship controls; a Date Added to Study / 0 days / after configuration is shown.
+FUNC-034	Communications	The solution shall provide text-template management as a distinct configuration area.
+FUNC-035	Calendar Integration	The solution shall provide in Study Settings Study Calendar Integration with Calendar Type options including Google and Outlook.
+FUNC-036	Surveys	The solution shall expose in Survey Settings Survey Name and Description plus toggles for Global submissions, submission email notification, eConsent counter-signing and reCAPTCHA for external submissions.
+FUNC-037	Surveys	The solution shall expose in Survey Settings Survey URL, Open Internal, Open Web and Copy controls.
+FUNC-038	Surveys	The solution shall provide in the survey designer Designer, Preview, Themes, Logic and JSON Editor modes and a PDF Preview control.
+FUNC-039	Surveys	The solution shall provide in the survey designer the question/control types visibly cataloged in FLD-179, including selection, text, file/image, ranking, panels, matrices, HTML and read-only expression components.
+FUNC-040	Surveys	The solution shall expose in survey properties title, description, title/description visibility, language, display mode, one-response control and width mode.
+FUNC-041	Surveys	The solution shall provide the evidenced required-question configuration/display mechanism using an asterisk indicator in sampled designs.
+FUNC-042	Participant-facing Survey	Subject to client confirmation of current-production parity, the solution shall participant-facing screening can conditionally display a follow-up question based on a prior response.
+FUNC-043	Participant-facing Survey	Subject to client confirmation of current-production parity and study content, the solution shall the SALES example captures participant contact preferences/permissions, demographic data and screening responses.
+FUNC-044	eConsent / Forms	The solution shall display on participant records submitted-form metadata including Date/Time Submitted, Survey Name and Submitted By.
+FUNC-045	eConsent / Forms	The solution shall display in the submitted eConsent viewer submitted identity values and a rendered Patient Signature.
+FUNC-046	eConsent / Forms	The solution shall provide in the submitted eConsent viewer a Download PDF control.
+FUNC-047	Participants	The solution shall display in the Potential Participants area participants grouped under study-specific status headings and exposes Add Participant, Survey Participant, selection, Action/Apply, Search and Filter controls.
+FUNC-048	Participants	The solution shall display in the Potential Participants list evidence-backed columns including ID/Global ID, Name, Next Appointment, Contact Info, Last Contact and Recruitment Source/Site; Date Added to Study is visible in SALES.
+FUNC-049	Participants	Subject to client confirmation of current-production parity, the solution shall the Enrolled Participants area displays grouped participants with Next Appointment and event/status columns.
+FUNC-050	Participants	The solution shall expose in participant detail General, Comments, Events, Tasks, Contacts, Demographics, Variables, Recruitment and Family sections plus Comments/Email/Text/Contact/Consent/Forms activity areas.
+FUNC-051	Participants	The solution shall display in participant detail evidence-backed contact/demographic/recruitment information including Name, Relationship, Preferred Contact Method, Age at time of study, Sex/Gender, Ethnicity, Race, Birthday, Current Age, Strategy and Source.
+FUNC-052	Participants	The solution shall display in participant detail Study Date of Last Contact and Global Date of Last Contact.
+FUNC-053	Participants	The solution shall provide a Move to Enrolled control/prompt for a potential participant in the sampled state.
+FUNC-054	Participant Operations	Subject to client confirmation of current-production parity, the solution shall participant email composition supports template choice, To/Cc/Bcc/Reply To/Sender/Subject/Message, attachment and marking controls.
+FUNC-055	Participant Operations	Subject to client confirmation of current-production parity, the solution shall participant tasks can be created with Title, Status, Due Date, Assigned To and Description; a successful Task Added state is demonstrated.
+FUNC-056	Participant Operations	Subject to client confirmation of current-production parity, the solution shall the operational Calendar displays task/event entries with filters and Month/Week/Day/Agenda views.
+FUNC-057	Participant Operations	Subject to client confirmation of current-production parity, the solution shall participant contact logging exposes Contact Type, Contact Date/Time, Contacted By, Method, Spoke To, Regarding, Outcome, Comments, Status and marking controls.
+FUNC-058	Participant Operations	Subject to client confirmation of current-production parity, the solution shall participant event instances display event name/date-time/status, including observed Expected, Completed, Missed and Incomplete states.
+FUNC-059	Registry	The solution shall provide in the Registry a cross-study participant list with free-text search, contactability and availability tri-state filters, Add Filter/Clear Filters/Save Filter/Search controls.
+FUNC-060	Registry	The solution shall display in Registry results Name, Studies, Sex/Gender, Age and Last Contact with selection and expand/collapse controls.
+FUNC-061	Registry	The solution shall expose in the Registry Add Participant, Refresh and Export controls.
+FUNC-062	Reporting	The solution shall expose in the Report Builder Measure, Dimension, Time/Date Variable and Filter criteria plus Run Report, Export, Save Report, Sort and Pivot controls.
+FUNC-063	Reporting	Subject to client confirmation of current-production parity, the solution shall an Overall Enrollment Summary with enrollment/target and participant-status visualizations is provided.
+FUNC-064	Reporting	Subject to client confirmation of current-production parity, the solution shall reporting includes Participants by Site and Participants by Strategy views.
+FUNC-065	Site Administration	The solution shall provide in Site Admin an Edit Users list with Name, Email, Site Permissions, Studies and Status plus Search/Add User controls.
+FUNC-066	Site Administration	The solution shall expose in Add User required First Name, Last Name and Email controls, plus Site Permissions and per-study Study Role/Study Permissions/assignment controls.
+FUNC-067	Site Administration	The solution shall display on user records Active and Disabled status values.
+FUNC-068	Site Administration	The solution shall expose in Site Admin navigation Import and Export management entry points.
+FUNC-069	Site Administration	The solution shall expose in Site Admin navigation Audit Log, Security and General Settings entry points.
+FUNC-070	Authentication	The solution shall provide a Log In screen with Email Address and Password controls, a Log in action and a Forgot password? entry point.

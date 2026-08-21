@@ -1,0 +1,266 @@
+erDiagram
+    %% ==========================================
+    %% ENROLLNOW RELATIONAL DOMAIN MODEL ERD
+    %% ==========================================
+
+    ORGANIZATIONS ||--o{ SITES : "has"
+    ORGANIZATIONS ||--o{ USERS : "employs"
+    SITES ||--o{ STUDY_SITES : "participates in"
+    
+    STUDIES ||--o{ STUDY_SITES : "hosted at"
+    STUDIES ||--o{ STUDY_USERS : "staffed by"
+    STUDIES ||--o{ PARTICIPANT_STATUSES : "defines"
+    STUDIES ||--o{ STUDY_CUSTOM_VARIABLES : "configures"
+    STUDIES ||--o{ SURVEYS : "owns"
+    STUDIES ||--o{ PARTICIPANT_STUDIES : "enrolls"
+    STUDIES ||--o{ STUDY_EVENTS : "schedules"
+    STUDIES ||--o{ TASKS : "tracks"
+    STUDIES ||--o{ COMMUNICATION_TEMPLATES : "creates"
+    STUDIES ||--o{ AUDIT_LOGS : "logs"
+
+    USERS ||--o{ STUDY_USERS : "assigned to"
+    USERS ||--o{ TASKS : "assigned"
+    USERS ||--o{ AUDIT_LOGS : "acts in"
+    USERS ||--o{ SURVEY_ASSIGNMENTS : "receives"
+    USERS ||--o{ RESPONSES : "submits"
+    USERS ||--o{ PARTICIPANT_CONSENTS : "counter-signs"
+
+    PARTICIPANTS ||--o{ PARTICIPANT_STUDIES : "registers in"
+    PARTICIPANTS ||--o{ RESPONSES : "completes"
+    PARTICIPANTS ||--o{ COMMUNICATION_LOGS : "receives"
+
+    PARTICIPANT_STATUSES ||--o{ PARTICIPANT_STUDIES : "classifies"
+    PARTICIPANT_STATUSES ||--o{ LOGIC_RULES : "target status"
+
+    STUDY_CUSTOM_VARIABLES ||--o{ QUESTIONS : "linked to"
+    STUDY_CUSTOM_VARIABLES ||--o{ PARTICIPANT_VARIABLE_VALUES : "defines"
+
+    PARTICIPANT_STUDIES ||--o{ PARTICIPANT_VARIABLE_VALUES : "holds values"
+    PARTICIPANT_STUDIES ||--o{ PARTICIPANT_EVENTS : "has appointments"
+    PARTICIPANT_STUDIES ||--o{ TASKS : "generates work"
+    PARTICIPANT_STUDIES ||--o{ PARTICIPANT_CONSENTS : "executes"
+    PARTICIPANT_STUDIES ||--o{ RESPONSES : "intake session"
+
+    SURVEYS ||--o{ SURVEY_VERSIONS : "versions"
+    SURVEYS ||--o{ SURVEY_SECTIONS : "divides"
+    SURVEYS ||--o{ QUESTIONS : "contains"
+    SURVEYS ||--o{ LOGIC_RULES : "applies"
+    SURVEYS ||--o{ SURVEY_ASSIGNMENTS : "assigned via"
+    SURVEYS ||--o{ RESPONSES : "instantiates"
+
+    SURVEY_VERSIONS ||--o{ RESPONSES : "locked version"
+    
+    QUESTIONS ||--o{ QUESTION_OPTIONS : "offers"
+    QUESTIONS ||--o{ LOGIC_RULES : "evaluates"
+    QUESTIONS ||--o{ RESPONSE_ANSWERS : "answered by"
+
+    RESPONSES ||--o{ RESPONSE_ANSWERS : "contains"
+    RESPONSES ||--o{ PARTICIPANT_VARIABLE_VALUES : "hydrates"
+
+    STUDY_EVENTS ||--o{ PARTICIPANT_EVENTS : "instantiates"
+    STUDY_EVENTS ||--o{ COMMUNICATION_TEMPLATES : "triggers"
+
+    COMMUNICATION_TEMPLATES ||--o{ COMMUNICATION_LOGS : "generates"
+    DOCUMENTS ||--o{ PARTICIPANT_CONSENTS : "attaches"
+
+    %% Entity Details
+    ORGANIZATIONS {
+        int id PK
+        string name
+        string code UK
+        boolean is_active
+        timestamp created_at
+    }
+
+    SITES {
+        int id PK
+        int organization_id FK
+        string name
+        string code UK
+        string time_zone
+        boolean is_active
+    }
+
+    USERS {
+        int id PK
+        int organization_id FK
+        string email UK
+        string password_hash
+        string role
+        string first_name
+        string last_name
+        boolean is_active
+        timestamp created_at
+    }
+
+    STUDIES {
+        int id PK
+        string short_name UK
+        string full_name
+        string irb_number
+        int target_sample_size
+        string status
+        date recruitment_start_date
+        date recruitment_end_date
+        boolean multi_study_participation_allowed
+        timestamp created_at
+    }
+
+    PARTICIPANTS {
+        int id PK
+        string first_name
+        string last_name
+        string email UK
+        string phone
+        date date_of_birth
+        string sex_gender
+        string ethnicity
+        string race
+        string availability_status
+        timestamp created_at
+    }
+
+    PARTICIPANT_STATUSES {
+        int id PK
+        int study_id FK
+        string name
+        string category
+        boolean is_active_in_study
+        boolean is_default
+        int display_order
+    }
+
+    STUDY_CUSTOM_VARIABLES {
+        int id PK
+        int study_id FK
+        string name
+        string data_type
+        boolean is_global
+        boolean is_consent
+        boolean is_blind
+        text options_json
+    }
+
+    PARTICIPANT_STUDIES {
+        int id PK
+        int participant_id FK
+        int study_id FK
+        int site_id FK
+        string study_participant_id
+        string stage
+        int status_id FK
+        string recruitment_source
+        timestamp enrolled_at
+        timestamp withdrawn_at
+    }
+
+    PARTICIPANT_VARIABLE_VALUES {
+        int id PK
+        int participant_study_id FK
+        int custom_variable_id FK
+        int response_id FK
+        text value
+        timestamp updated_at
+    }
+
+    SURVEYS {
+        int id PK
+        int study_id FK
+        string title
+        text description
+        string status
+        boolean is_global_submission
+        boolean trigger_email_notification
+        boolean enable_econsent_countersign
+        boolean require_recaptcha
+        string public_token UK
+        text definition_json
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    SURVEY_VERSIONS {
+        int id PK
+        int survey_id FK
+        int version_number
+        text definition_json
+        string status
+        timestamp published_at
+        int published_by_user_id FK
+    }
+
+    QUESTIONS {
+        int id PK
+        int survey_id FK
+        int custom_variable_id FK
+        int position
+        string type
+        text text
+        boolean required
+        text options_json
+    }
+
+    QUESTION_OPTIONS {
+        int id PK
+        int question_id FK
+        string label
+        string value
+        int position
+    }
+
+    LOGIC_RULES {
+        int id PK
+        int survey_id FK
+        int if_question_id FK
+        string condition
+        string value
+        string then_action
+        int then_question_id FK
+        int then_status_id FK
+    }
+
+    RESPONSES {
+        int id PK
+        int survey_id FK
+        int survey_version_id FK
+        int study_id FK
+        int participant_id FK
+        int participant_study_id FK
+        string submission_type
+        string status
+        string session_token
+        int user_id FK
+        timestamp started_at
+        timestamp completed_at
+    }
+
+    RESPONSE_ANSWERS {
+        int id PK
+        int response_id FK
+        int question_id FK
+        text value
+    }
+
+    PARTICIPANT_CONSENTS {
+        int id PK
+        int participant_study_id FK
+        int survey_id FK
+        text signature_data
+        timestamp signed_at
+        int counter_signed_by_user_id FK
+        timestamp counter_signed_at
+        int pdf_document_id FK
+    }
+
+    AUDIT_LOGS {
+        int id PK
+        int study_id FK
+        int actor_user_id FK
+        string action
+        string entity_type
+        int entity_id
+        string correlation_id
+        string ip_address
+        text details_json
+        timestamp created_at
+    }
